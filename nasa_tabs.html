@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NASA Space Explorer</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #07111f, #10254a);
+      color: #fff;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: min(1100px, 92%);
+      margin: 32px auto;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #c7d8ff;
+      margin-bottom: 24px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      border: none;
+      background: rgba(255,255,255,0.12);
+      color: white;
+      padding: 12px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 15px;
+    }
+
+    .tab-btn.active {
+      background: #4a8dff;
+    }
+
+    .tab-panel {
+      display: none;
+      background: rgba(255,255,255,0.08);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    input[type="date"] {
+      padding: 10px;
+      border-radius: 10px;
+      border: none;
+      font-size: 14px;
+    }
+
+    button.action-btn, a.hd-btn {
+      border: none;
+      background: #4a8dff;
+      color: white;
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-decoration: none;
+      font-size: 14px;
+      display: inline-block;
+    }
+
+    .status {
+      margin: 12px 0 18px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.08);
+      color: #d8e5ff;
+    }
+
+    .status.error {
+      background: rgba(255, 80, 80, 0.18);
+      color: #ffd6d6;
+    }
+
+    .apod-layout {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 24px;
+    }
+
+    .media-box {
+      background: rgba(255,255,255,0.05);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .media-box img,
+    .media-box iframe {
+      width: 100%;
+      max-height: 520px;
+      border: none;
+      border-radius: 12px;
+      background: black;
+      display: block;
+    }
+
+    .apod-info h2 {
+      margin-top: 0;
+      margin-bottom: 8px;
+    }
+
+    .meta {
+      color: #b8d0ff;
+      margin-bottom: 14px;
+    }
+
+    .desc {
+      line-height: 1.7;
+      white-space: pre-line;
+      color: #eef4ff;
+    }
+
+    .asteroid-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+
+    .asteroid-card {
+      background: rgba(255,255,255,0.07);
+      border-radius: 16px;
+      padding: 16px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .asteroid-card.hazard {
+      background: rgba(255, 70, 70, 0.14);
+      border-color: #ff5b5b;
+    }
+
+    .asteroid-name {
+      font-weight: bold;
+      margin-bottom: 10px;
+      font-size: 17px;
+    }
+
+    .hazard .asteroid-name {
+      color: #ff8b8b;
+    }
+
+    .row {
+      margin: 7px 0;
+      line-height: 1.5;
+      color: #edf3ff;
+    }
+
+    .label {
+      color: #afcaff;
+      font-weight: bold;
+    }
+
+    @media (max-width: 820px) {
+      .apod-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>NASA Space Explorer</h1>
+    <div class="subtitle">APOD와 지구 근접 소행성 정보를 한 페이지에서 확인</div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-target="tab-apod">우주사진</button>
+      <button class="tab-btn" data-target="tab-neo">소행성</button>
+    </div>
+
+    <section id="tab-apod" class="tab-panel active">
+      <div class="controls">
+        <label for="apodDate">날짜 선택</label>
+        <input type="date" id="apodDate" />
+        <button class="action-btn" id="apodLoadBtn">불러오기</button>
+      </div>
+
+      <div id="apodStatus" class="status">불러오는 중...</div>
+
+      <div id="apodContent" class="apod-layout" style="display:none;">
+        <div class="media-box">
+          <div id="apodMedia"></div>
+        </div>
+        <div class="apod-info">
+          <h2 id="apodTitle"></h2>
+          <div id="apodMeta" class="meta"></div>
+          <a id="hdBtn" class="hd-btn" target="_blank" rel="noopener noreferrer">HD 원본 보기</a>
+          <p id="apodDesc" class="desc"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-neo" class="tab-panel">
+      <div class="controls">
+        <label for="neoDate">날짜 선택</label>
+        <input type="date" id="neoDate" />
+        <button class="action-btn" id="neoLoadBtn">불러오기</button>
+      </div>
+
+      <div id="neoStatus" class="status">불러오는 중...</div>
+      <div id="neoList" class="asteroid-list" style="display:none;"></div>
+    </section>
+  </div>
+
+  <script>
+    const API_KEY = "aD2cum1Mb0JKhUvRw7QKheMfryzOPeQFbLaweYiQ";
+
+    const apodDate = document.getElementById("apodDate");
+    const neoDate = document.getElementById("neoDate");
+
+    const apodStatus = document.getElementById("apodStatus");
+    const apodContent = document.getElementById("apodContent");
+    const apodMedia = document.getElementById("apodMedia");
+    const apodTitle = document.getElementById("apodTitle");
+    const apodMeta = document.getElementById("apodMeta");
+    const apodDesc = document.getElementById("apodDesc");
+    const hdBtn = document.getElementById("hdBtn");
+
+    const neoStatus = document.getElementById("neoStatus");
+    const neoList = document.getElementById("neoList");
+
+    function formatDate(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function numberFormat(value, digits = 2) {
+      const num = Number(value);
+      if (Number.isNaN(num)) return value;
+      return num.toLocaleString("ko-KR", { maximumFractionDigits: digits });
+    }
+
+    function setStatus(el, msg, isError = false) {
+      el.textContent = msg;
+      el.className = isError ? "status error" : "status";
+      el.style.display = "block";
+    }
+
+    function getYesterdayString() {
+      const d = new Date();
+      d.setDate(d.getDate() - 1);
+      return formatDate(d);
+    }
+
+    const defaultDate = getYesterdayString();
+    apodDate.value = defaultDate;
+    neoDate.value = defaultDate;
+    apodDate.max = formatDate(new Date());
+    neoDate.max = formatDate(new Date());
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.target).classList.add("active");
+      });
+    });
+
+    async function loadAPOD(dateStr) {
+      apodContent.style.display = "none";
+      setStatus(apodStatus, "우주사진 데이터를 불러오는 중입니다...");
+
+      const url = `https://api.nasa.gov/planetary/apod?api_key=${API_KEY}&date=${dateStr}`;
+
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.msg || data.error?.message || `HTTP ${res.status}`);
+        }
+
+        apodTitle.textContent = data.title || "제목 없음";
+        apodMeta.textContent = `날짜: ${data.date || "-"} / 미디어: ${data.media_type || "-"}`;
+        apodDesc.textContent = data.explanation || "설명이 없습니다.";
+
+        if (data.media_type === "image") {
+          apodMedia.innerHTML = `<img src="${data.url}" alt="${data.title || "APOD 이미지"}">`;
+        } else if (data.media_type === "video") {
+          apodMedia.innerHTML = `
+            <iframe
+              src="${data.url}"
+              title="${data.title || "APOD 영상"}"
+              allowfullscreen>
+            </iframe>
+          `;
+        } else {
+          apodMedia.innerHTML = `<div class="status error">지원되지 않는 미디어 형식입니다.</div>`;
+        }
+
+        hdBtn.href = data.hdurl || data.url || "#";
+
+        apodContent.style.display = "grid";
+        apodStatus.style.display = "none";
+      } catch (err) {
+        setStatus(apodStatus, `우주사진을 불러오지 못했습니다: ${err.message}`, true);
+      }
+    }
+
+    async function loadNEO(dateStr) {
+      neoList.style.display = "none";
+      neoList.innerHTML = "";
+      setStatus(neoStatus, "소행성 데이터를 불러오는 중입니다...");
+
+      const url = `https://api.nasa.gov/neo/rest/v1/feed?start_date=${dateStr}&end_date=${dateStr}&api_key=${API_KEY}`;
+
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.error_message || `HTTP ${res.status}`);
+        }
+
+        const list = data.near_earth_objects?.[dateStr];
+
+        if (!list || list.length === 0) {
+          setStatus(neoStatus, `${dateStr}에는 표시할 지구 근접 소행성이 없습니다.`);
+          return;
+        }
+
+        neoList.innerHTML = list.map(item => {
+          const hazard = item.is_potentially_hazardous_asteroid;
+          const dmin = item.estimated_diameter?.meters?.estimated_diameter_min ?? "-";
+          const dmax = item.estimated_diameter?.meters?.estimated_diameter_max ?? "-";
+          const approach = item.close_approach_data?.[0] || {};
+          const dist = approach.miss_distance?.kilometers ?? "-";
+          const speed = approach.relative_velocity?.kilometers_per_hour ?? "-";
+
+          return `
+            <div class="asteroid-card ${hazard ? "hazard" : ""}">
+              <div class="asteroid-name">
+                ${item.name} ${hazard ? "⚠" : ""}
+              </div>
+              <div class="row"><span class="label">크기:</span> 약 ${numberFormat(dmin)}m ~ ${numberFormat(dmax)}m</div>
+              <div class="row"><span class="label">거리:</span> ${numberFormat(dist)} km</div>
+              <div class="row"><span class="label">속도:</span> ${numberFormat(speed)} km/h</div>
+              <div class="row"><span class="label">위험 여부:</span> ${hazard ? "위험 가능 소행성" : "일반"}</div>
+            </div>
+          `;
+        }).join("");
+
+        neoList.style.display = "grid";
+        neoStatus.style.display = "none";
+      } catch (err) {
+        setStatus(neoStatus, `소행성 데이터를 불러오지 못했습니다: ${err.message}`, true);
+      }
+    }
+
+    document.getElementById("apodLoadBtn").addEventListener("click", () => {
+      loadAPOD(apodDate.value);
+    });
+
+    document.getElementById("neoLoadBtn").addEventListener("click", () => {
+      loadNEO(neoDate.value);
+    });
+
+    apodDate.addEventListener("change", () => loadAPOD(apodDate.value));
+    neoDate.addEventListener("change", () => loadNEO(neoDate.value));
+
+    loadAPOD(defaultDate);
+    loadNEO(defaultDate);
+  </script>
+</body>
+</html>
